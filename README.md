@@ -1,5 +1,7 @@
 # LAIVE AI - OBS Multistream
 
+🌐 **Landing Page Oficial:** [https://thayronsabino.github.io/laive-obs-stream/](https://thayronsabino.github.io/laive-obs-stream/)
+
 Plugin de transmissão simultânea para múltiplos destinos (**Multi-RTMP / RTMPS**) para o **OBS Studio**, com suporte nativo a **transmissões verticais (TikTok, Instagram Reels, YouTube Shorts)** e multiformato em paralelo com transmissões horizontais convencionais (YouTube, Twitch, Kick).
 
 ---

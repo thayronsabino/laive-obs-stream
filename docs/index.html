@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LAIVE AI - OBS Multistream | Plugin de Transmissão Simultânea e Vertical para OBS Studio</title>
+  <meta name="description" content="Transmita simultaneamente para YouTube, Twitch, TikTok, Instagram e Kick no OBS Studio com suporte nativo a transmissões verticais (9:16) independentes." />
+  <meta name="keywords" content="OBS Studio, Multistream, Multi-RTMP, Transmissão Vertical, TikTok Live, Instagram Live, YouTube Shorts, OBS Plugin" />
+  <meta name="author" content="Thayron Sabino - LAIVE AI" />
+
+  <!-- Open Graph / Social Media -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="LAIVE AI - OBS Multistream" />
+  <meta property="og:description" content="Plugin Multi-RTMP de alta performance com suporte a lives verticais (TikTok/Instagram) e horizontais ao mesmo tempo." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#f5f3ff',
+              100: '#ede9fe',
+              200: '#ddd6fe',
+              300: '#c4b5fd',
+              400: '#a78bfa',
+              500: '#8b5cf6',
+              600: '#7c3aed',
+              700: '#6d28d9',
+              800: '#5b21b6',
+              900: '#4c1d95',
+            },
+            dark: {
+              950: '#07090e',
+              900: '#0b0f19',
+              850: '#111726',
+              800: '#171f33',
+              700: '#222d46',
+            },
+            accent: {
+              cyan: '#06b6d4',
+              pink: '#ec4899',
+              emerald: '#10b981',
+            }
+          },
+          animation: {
+            'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'float': 'float 6s ease-in-out infinite',
+            'glow': 'glow 8s ease-in-out infinite alternate',
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-10px)' },
+            },
+            glow: {
+              '0%': { opacity: '0.4', transform: 'scale(0.98)' },
+              '100%': { opacity: '0.8', transform: 'scale(1.02)' },
+            }
+          }
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Estilos Customizados & Glassmorphism */
+    body {
+      background-color: #07090e;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    .glass-card {
+      background: rgba(17, 23, 38, 0.65);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-card-hover {
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .glass-card-hover:hover {
+      transform: translateY(-4px);
+      border-color: rgba(139, 92, 246, 0.35);
+      box-shadow: 0 20px 40px -15px rgba(124, 58, 237, 0.2);
+    }
+
+    .gradient-text {
+      background: linear-gradient(135deg, #ffffff 10%, #c4b5fd 50%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .gradient-badge {
+      background: linear-gradient(90deg, rgba(124, 58, 237, 0.15) 0%, rgba(6, 182, 212, 0.15) 100%);
+      border: 1px solid rgba(139, 92, 246, 0.3);
+    }
+
+    /* Grid de fundo suave */
+    .bg-grid-pattern {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    /* Scrollbar personalizada */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #07090e;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #222d46;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #7c3aed;
+    }
+  </style>
+</head>
+
+<body class="bg-dark-950 font-sans selection:bg-brand-600 selection:text-white relative">
+
+  <!-- Efeitos de Luz de Fundo (Ambient Glows) -->
+  <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[650px] overflow-hidden pointer-events-none -z-10">
+    <div class="absolute -top-32 left-1/4 w-[500px] h-[500px] bg-brand-600/20 rounded-full blur-[130px] animate-glow"></div>
+    <div class="absolute -top-20 right-1/4 w-[450px] h-[450px] bg-cyan-500/15 rounded-full blur-[120px] animate-glow" style="animation-delay: 3s;"></div>
+  </div>
+
+  <!-- Barra de Navegação -->
+  <header class="sticky top-0 z-50 w-full border-b border-white/5 bg-dark-950/80 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+      <!-- Logo -->
+      <a href="#" class="flex items-center gap-3 group">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-cyan-400 p-0.5 shadow-lg shadow-brand-500/25 transition group-hover:scale-105">
+          <div class="w-full h-full bg-dark-900 rounded-[10px] flex items-center justify-center">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+          </div>
+        </div>
+        <div class="flex flex-col">
+          <span class="text-lg font-extrabold tracking-tight text-white flex items-center gap-1.5">
+            LAIVE <span class="text-brand-400">OBS</span>
+            <span class="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-brand-500/20 text-brand-300 border border-brand-500/30">v1.0.2</span>
+          </span>
+          <span class="text-[11px] text-slate-400 font-medium tracking-wide">Multi-Stream & Vertical Studio</span>
+        </div>
+      </a>
+
+      <!-- Menu Links Desktop -->
+      <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-300">
+        <a href="#recursos" class="hover:text-white transition">Recursos</a>
+        <a href="#vertical" class="hover:text-white transition flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-accent-pink animate-pulse"></span>
+          Transmissão Vertical
+        </a>
+        <a href="#showroom" class="hover:text-white transition">Demonstração</a>
+        <a href="#downloads" class="hover:text-white transition">Downloads</a>
+        <a href="#faq" class="hover:text-white transition">FAQ</a>
+      </nav>
+
+      <!-- Ações de Navegação -->
+      <div class="flex items-center gap-3">
+        <a href="https://github.com/thayronsabino/laive-obs-stream" target="_blank" rel="noopener" class="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-300 bg-dark-850 hover:bg-dark-800 border border-white/10 hover:border-white/20 transition">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path>
+          </svg>
+          <span>GitHub</span>
+        </a>
+
+        <a href="#downloads" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-600 shadow-md shadow-brand-600/30 transition transform hover:-translate-y-0.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+          </svg>
+          <span>Baixar v1.0.2</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="relative pt-12 pb-20 md:pt-20 md:pb-32 bg-grid-pattern overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <!-- Headline & Call to Actions -->
+      <div class="text-center max-w-4xl mx-auto">
+        <!-- Badge -->
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full gradient-badge text-xs font-semibold text-brand-300 mb-6 animate-pulse-slow">
+          <span class="flex h-2 w-2 rounded-full bg-brand-400"></span>
+          <span>Nova Release 1.0.2 • Suporte Nativo a Feeds Verticais</span>
+          <span class="text-slate-400">|</span>
+          <span class="text-cyan-300 font-bold">100% Gratuito & Open-Source</span>
+        </div>
+
+        <!-- Main Title -->
+        <h1 class="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.1] mb-6">
+          Transmita para o Mundo.<br />
+          <span class="gradient-text">Horizontal & Vertical.</span><br />
+          Ao Mesmo Tempo.
+        </h1>
+
+        <!-- Subtitle -->
+        <p class="text-lg sm:text-xl text-slate-300 font-normal max-w-2xl mx-auto leading-relaxed mb-10">
+          O plugin definitivo de multistreaming para o <strong>OBS Studio</strong>. Transmita simultaneamente para <strong>YouTube, Twitch, TikTok, Instagram e Kick</strong> com mixers de vídeo independentes, criptografia RTMPS e zero perda de performance.
+        </p>
+
+        <!-- CTA Buttons -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
+          <!-- Primary Download Button com detecção -->
+          <a id="hero-download-btn" href="https://github.com/thayronsabino/laive-obs-stream/releases/download/1.0.2/obs-multi-rtmp-1.0.2-windows-x64-Installer.exe" class="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl text-base font-bold text-white bg-gradient-to-r from-brand-600 via-brand-500 to-cyan-500 hover:opacity-95 shadow-xl shadow-brand-500/25 transition transform hover:-translate-y-0.5">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+            </svg>
+            <span id="hero-btn-text">Baixar para Windows (x64)</span>
+          </a>
+
+          <!-- Secondary Options Button -->
+          <a href="#downloads" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl text-base font-semibold text-slate-300 bg-dark-850 hover:bg-dark-800 border border-white/10 hover:border-white/20 transition">
+            <svg class="w-5 h-5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+              <line x1="8" y1="21" x2="16" y2="21"></line>
+              <line x1="12" y1="17" x2="12" y2="21"></line>
+            </svg>
+            <span>Ver Todas as Plataformas</span>
+          </a>
+        </div>
+
+        <!-- Quick Specs Badges -->
+        <div class="flex flex-wrap items-center justify-center gap-6 text-xs text-slate-400 font-medium">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            OBS Studio 28, 29, 30, 31+
+          </div>
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            Aceleração NVENC / QuickSync / AMF / Apple Silicon
+          </div>
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            Licença Open Source MIT
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Showroom / Mockup do Plugin Dock do OBS -->
+      <div id="showroom" class="mt-16 relative max-w-5xl mx-auto">
+        <!-- Glow sob a imagem -->
+        <div class="absolute -inset-1 bg-gradient-to-r from-brand-600 to-cyan-500 rounded-2xl blur-xl opacity-30 group-hover:opacity-100 transition duration-1000 group-hover:duration-200"></div>
+
+        <div class="relative glass-card rounded-2xl border border-white/10 shadow-2xl overflow-hidden">
+          <!-- OBS Window Header Bar -->
+          <div class="bg-dark-900 px-4 py-3 border-b border-white/10 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <div class="w-3 h-3 rounded-full bg-red-500/80"></div>
+              <div class="w-3 h-3 rounded-full bg-yellow-500/80"></div>
+              <div class="w-3 h-3 rounded-full bg-green-500/80"></div>
+              <span class="ml-3 text-xs font-mono font-medium text-slate-400 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-brand-400" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/>
+                </svg>
+                Dock: LAIVE AI - OBS Multistream
+              </span>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                AO VIVO
+              </span>
+              <span id="live-timer" class="text-xs font-mono text-slate-300">01:42:18</span>
+            </div>
+          </div>
+
+          <!-- Dock Controls & Targets List -->
+          <div class="p-6 bg-dark-950/70">
+            <!-- Barra superior de ações do dock -->
+            <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-white/5">
+              <div class="flex items-center gap-3">
+                <button class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 transition shadow flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                  Iniciar Todos
+                </button>
+                <button class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 bg-dark-800 hover:bg-dark-700 transition flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                  Parar Todos
+                </button>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button class="px-3 py-1.5 rounded-lg text-xs font-semibold text-brand-300 bg-brand-500/10 border border-brand-500/30 hover:bg-brand-500/20 transition flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                  Novo Destino
+                </button>
+              </div>
+            </div>
+
+            <!-- Lista de Canais / Streams no Mockup -->
+            <div class="mt-4 space-y-3">
+              
+              <!-- Destino 1: YouTube (Horizontal Principal) -->
+              <div class="p-4 rounded-xl bg-dark-900/90 border border-white/5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-white/10 transition">
+                <div class="flex items-center gap-3.5">
+                  <div class="w-10 h-10 rounded-lg bg-red-600/20 text-red-500 flex items-center justify-center font-bold text-sm">
+                    YT
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-bold text-sm text-white">YouTube Gaming (Horizontal)</span>
+                      <span class="text-[10px] px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-mono">1920x1080 (16:9)</span>
+                      <span class="text-[10px] px-2 py-0.5 rounded bg-dark-800 text-slate-400 font-mono">NVENC H.264</span>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs font-mono text-slate-400 mt-1">
+                      <span class="text-emerald-400">● 6,500 kbps</span>
+                      <span>60.0 FPS</span>
+                      <span class="text-slate-500">Perdas: 0 (0.0%)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 self-end md:self-auto">
+                  <span class="text-xs px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 font-bold font-mono">STREAMING</span>
+                  <button class="p-2 rounded-lg bg-dark-800 hover:bg-dark-700 text-slate-400 hover:text-white transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path></svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Destino 2: TikTok Live (Vertical Nativo 9:16) -->
+              <div class="p-4 rounded-xl bg-dark-900/90 border border-brand-500/30 shadow-lg shadow-brand-500/5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                  <div class="w-10 h-10 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-bold text-sm">
+                    TT
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-bold text-sm text-white">TikTok Live</span>
+                      <span class="text-[10px] px-2 py-0.5 rounded bg-accent-pink/20 text-pink-300 font-mono font-bold flex items-center gap-1">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+                        1080x1920 (9:16 Vertical)
+                      </span>
+                      <span class="text-[10px] px-2 py-0.5 rounded bg-brand-500/20 text-brand-300 font-mono">Cena: "Mobile Stream"</span>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs font-mono text-slate-400 mt-1">
+                      <span class="text-emerald-400">● 4,500 kbps</span>
+                      <span>60.0 FPS</span>
+                      <span class="text-slate-500">libobs-view2 ativa</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 self-end md:self-auto">
+                  <span class="text-xs px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 font-bold font-mono">STREAMING</span>
+                  <button class="p-2 rounded-lg bg-dark-800 hover:bg-dark-700 text-slate-400 hover:text-white transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path></svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Destino 3: Twitch -->
+              <div class="p-4 rounded-xl bg-dark-900/90 border border-white/5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-white/10 transition">
+                <div class="flex items-center gap-3.5">
+                  <div class="w-10 h-10 rounded-lg bg-purple-600/20 text-purple-400 flex items-center justify-center font-bold text-sm">
+                    TW
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-bold text-sm text-white">Twitch TV</span>
+                      <span class="text-[10px] px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-mono">1920x1080 (16:9)</span>
+                      <span class="text-[10px] px-2 py-0.5 rounded bg-dark-800 text-slate-400 font-mono">RTMPS SSL</span>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs font-mono text-slate-400 mt-1">
+                      <span class="text-emerald-400">● 6,000 kbps</span>
+                      <span>60.0 FPS</span>
+                      <span class="text-slate-500">Perdas: 0 (0.0%)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 self-end md:self-auto">
+                  <span class="text-xs px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 font-bold font-mono">STREAMING</span>
+                  <button class="p-2 rounded-lg bg-dark-800 hover:bg-dark-700 text-slate-400 hover:text-white transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path></svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Destino 4: Instagram Live (Standby) -->
+              <div class="p-4 rounded-xl bg-dark-900/50 border border-white/5 flex flex-col md:flex-row md:items-center justify-between gap-4 opacity-75 hover:opacity-100 transition">
+                <div class="flex items-center gap-3.5">
+                  <div class="w-10 h-10 rounded-lg bg-pink-600/20 text-pink-400 flex items-center justify-center font-bold text-sm">
+                    IG
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-bold text-sm text-slate-300">Instagram Live</span>
+                      <span class="text-[10px] px-2 py-0.5 rounded bg-dark-800 text-slate-400 font-mono">1080x1920 (9:16)</span>
+                      <span class="text-[10px] px-2 py-0.5 rounded bg-dark-800 text-slate-400 font-mono">RTMPS SSL</span>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs font-mono text-slate-500 mt-1">
+                      <span>Pronto para iniciar</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 self-end md:self-auto">
+                  <button class="px-3 py-1 rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs transition">
+                    Iniciar
+                  </button>
+                  <button class="p-2 rounded-lg bg-dark-800 hover:bg-dark-700 text-slate-400 hover:text-white transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path></svg>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Plataformas Suportadas (Ticker / Logos) -->
+  <section class="py-12 border-y border-white/5 bg-dark-900/60">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <p class="text-center text-xs uppercase tracking-widest text-slate-400 font-bold mb-8">
+        Transmissão nativa para qualquer destino RTMP & RTMPS
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-8 md:gap-16 opacity-70 grayscale hover:grayscale-0 transition duration-300">
+        <!-- YouTube -->
+        <div class="flex items-center gap-2.5 text-white font-bold text-base">
+          <svg class="w-6 h-6 text-red-500 fill-current" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+          <span>YouTube</span>
+        </div>
+        <!-- TikTok -->
+        <div class="flex items-center gap-2.5 text-white font-bold text-base">
+          <svg class="w-6 h-6 text-cyan-400 fill-current" viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.24 1.07-.14 1.61.24 1.64 1.82 2.89 3.5 2.77 1.81-.03 3.32-1.48 3.41-3.29.06-2.54.02-5.08.03-7.62.01-3.79-.01-7.58.02-11.37z"/></svg>
+          <span>TikTok Live</span>
+        </div>
+        <!-- Twitch -->
+        <div class="flex items-center gap-2.5 text-white font-bold text-base">
+          <svg class="w-6 h-6 text-purple-400 fill-current" viewBox="0 0 24 24"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>
+          <span>Twitch</span>
+        </div>
+        <!-- Instagram -->
+        <div class="flex items-center gap-2.5 text-white font-bold text-base">
+          <svg class="w-6 h-6 text-pink-500 fill-current" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+          <span>Instagram Reels</span>
+        </div>
+        <!-- Kick -->
+        <div class="flex items-center gap-2.5 text-white font-bold text-base">
+          <div class="w-5 h-5 rounded bg-emerald-400 text-black font-extrabold flex items-center justify-center text-xs">K</div>
+          <span>Kick</span>
+        </div>
+        <!-- Facebook Live -->
+        <div class="flex items-center gap-2.5 text-white font-bold text-base">
+          <svg class="w-6 h-6 text-blue-500 fill-current" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+          <span>Facebook</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Seção Recursos (Features) -->
+  <section id="recursos" class="py-24 relative">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-3xl mx-auto mb-16">
+        <h2 class="text-xs uppercase tracking-widest text-brand-400 font-bold mb-3">Poder & Desempenho</h2>
+        <h3 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white mb-4">
+          Tudo o que você precisa para dominar todas as plataformas
+        </h3>
+        <p class="text-slate-400 text-base sm:text-lg">
+          Sem gambiarras, sem instâncias duplicadas do OBS e sem pagar assinaturas mensais de servidores em nuvem.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        
+        <!-- Card 1: Mixer Vertical Independente -->
+        <div class="glass-card glass-card-hover p-8 rounded-2xl relative overflow-hidden group">
+          <div class="w-12 h-12 rounded-xl bg-pink-500/10 text-pink-400 border border-pink-500/20 flex items-center justify-center mb-6 group-hover:scale-110 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <rect x="5" y="2" width="14" height="20" rx="2" ry="2" stroke-width="2"></rect>
+              <line x1="12" y1="18" x2="12.01" y2="18" stroke-width="2"></line>
+            </svg>
+          </div>
+          <h4 class="text-xl font-bold text-white mb-2">Transmissão Vertical Real (9:16)</h4>
+          <p class="text-slate-400 text-sm leading-relaxed">
+            Renderização nativa utilizando mixer secundário da <code class="text-brand-300">libobs (obs_view_add2)</code>. Crie layouts verticais dedicados para TikTok e Instagram sem cortar nem achatar sua live horizontal.
+          </p>
+        </div>
+
+        <!-- Card 2: Destinos Simultâneos Ilimitados -->
+        <div class="glass-card glass-card-hover p-8 rounded-2xl relative overflow-hidden group">
+          <div class="w-12 h-12 rounded-xl bg-brand-500/10 text-brand-400 border border-brand-500/20 flex items-center justify-center mb-6 group-hover:scale-110 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" stroke-width="2"></circle>
+              <line x1="2" y1="12" x2="22" y2="12" stroke-width="2"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" stroke-width="2"></path>
+            </svg>
+          </div>
+          <h4 class="text-xl font-bold text-white mb-2">Multi-Destinos Sem Limites</h4>
+          <p class="text-slate-400 text-sm leading-relaxed">
+            Adicione quantos canais quiser. YouTube, Twitch, Kick, Facebook, servidores RTMP customizados ou backups de segurança rodando em paralelo com controle total de start/stop.
+          </p>
+        </div>
+
+        <!-- Card 3: RTMPS Nativo com TLS/SSL -->
+        <div class="glass-card glass-card-hover p-8 rounded-2xl relative overflow-hidden group">
+          <div class="w-12 h-12 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 flex items-center justify-center mb-6 group-hover:scale-110 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" stroke-width="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" stroke-width="2"></path>
+            </svg>
+          </div>
+          <h4 class="text-xl font-bold text-white mb-2">Criptografia RTMPS Nativa</h4>
+          <p class="text-slate-400 text-sm leading-relaxed">
+            Conexões seguras TLS/SSL diretamente para Facebook Live, Instagram e servidores protegidos, dispensando o uso de proxies ou túneis intermediários complexos.
+          </p>
+        </div>
+
+        <!-- Card 4: Telemetria & Uptime em Tempo Real -->
+        <div class="glass-card glass-card-hover p-8 rounded-2xl relative overflow-hidden group">
+          <div class="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mb-6 group-hover:scale-110 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+            </svg>
+          </div>
+          <h4 class="text-xl font-bold text-white mb-2">Telemetria & Diagnóstico Real</h4>
+          <p class="text-slate-400 text-sm leading-relaxed">
+            Acompanhe bitrate exato (kbps), taxa de quadros (FPS), tempo de transmissão (uptime) e contador de perda de frames (dropped frames) com porcentagem calculada por destino.
+          </p>
+        </div>
+
+        <!-- Card 5: Máximo Desempenho & Aceleração -->
+        <div class="glass-card glass-card-hover p-8 rounded-2xl relative overflow-hidden group">
+          <div class="w-12 h-12 rounded-xl bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 flex items-center justify-center mb-6 group-hover:scale-110 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" stroke-width="2"></polygon>
+            </svg>
+          </div>
+          <h4 class="text-xl font-bold text-white mb-2">Hardware Acceleration</h4>
+          <p class="text-slate-400 text-sm leading-relaxed">
+            Reutilize o codificador da live principal para zero consumo extra de GPU/CPU, ou use encoders independentes (NVENC, QuickSync, AMF ou Apple VideoToolbox) para taxas de bits distintas.
+          </p>
+        </div>
+
+        <!-- Card 6: 100% Multiplataforma & Traduzido -->
+        <div class="glass-card glass-card-hover p-8 rounded-2xl relative overflow-hidden group">
+          <div class="w-12 h-12 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center justify-center mb-6 group-hover:scale-110 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" stroke-width="2"></circle>
+              <line x1="2" y1="12" x2="22" y2="12" stroke-width="2"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" stroke-width="2"></path>
+            </svg>
+          </div>
+          <h4 class="text-xl font-bold text-white mb-2">Windows, Mac e Linux</h4>
+          <p class="text-slate-400 text-sm leading-relaxed">
+            Compatível com Windows x64, macOS (Universal arm64 Apple Silicon M1/M2/M3/M4 & Intel x86_64) e Linux (Ubuntu/Debian). Totalmente localizado em Português (pt-BR) e +60 idiomas.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Seção Destaque Vertical (Deep-Dive) -->
+  <section id="vertical" class="py-24 bg-dark-900/50 relative border-t border-white/5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+        <div>
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pink-500/15 border border-pink-500/30 text-xs font-bold text-pink-400 mb-4">
+            🔥 O Recurso Mais Pedido por Streamers
+          </span>
+          <h3 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-tight mb-6">
+            Não corte sua live horizontal para caber no celular.
+          </h3>
+          <p class="text-slate-300 text-base leading-relaxed mb-6">
+            Enquanto outros plugins forçam você a transmitir a mesma imagem 16:9 cortada no meio para o TikTok ou Instagram, o <strong>LAIVE OBS</strong> renderiza um <strong>mixer secundário totalmente dedicado</strong>.
+          </p>
+
+          <ul class="space-y-4 mb-8 text-sm text-slate-300">
+            <li class="flex items-start gap-3">
+              <div class="w-5 h-5 rounded bg-brand-500/20 text-brand-300 flex items-center justify-center shrink-0 mt-0.5 font-bold">✓</div>
+              <span><strong>Cena Independente:</strong> Tenha sua webcam no topo, gameplay no meio e chat na parte inferior formatado especificamente para telas de smartphones.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <div class="w-5 h-5 rounded bg-brand-500/20 text-brand-300 flex items-center justify-center shrink-0 mt-0.5 font-bold">✓</div>
+              <span><strong>Resoluções Nativas:</strong> Presets prontos para 1080x1920 (Full HD Vertical), 720x1280 (HD Vertical) e 1080x1080 (Quadrado 1:1).</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <div class="w-5 h-5 rounded bg-brand-500/20 text-brand-300 flex items-center justify-center shrink-0 mt-0.5 font-bold">✓</div>
+              <span><strong>Controle de Áudio Dedicado:</strong> Encaminhe a mesma trilha master do OBS para todas as transmissões simultâneas sem delay.</span>
+            </li>
+          </ul>
+
+          <a href="#downloads" class="inline-flex items-center gap-2 text-sm font-bold text-cyan-400 hover:text-cyan-300 transition">
+            <span>Começar a transmitir vertical agora</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+          </a>
+        </div>
+
+        <!-- Ilustração / Visual de Comparação Horizontal vs Vertical -->
+        <div class="relative flex justify-center">
+          <div class="relative w-full max-w-md flex gap-4 items-end">
+            <!-- Mock Horizontal (16:9) -->
+            <div class="w-2/3 glass-card rounded-xl p-3 border border-white/10 shadow-xl">
+              <div class="text-[10px] font-mono text-slate-400 mb-2 flex justify-between">
+                <span>YouTube / Twitch</span>
+                <span class="text-emerald-400">1920x1080 (16:9)</span>
+              </div>
+              <div class="aspect-video bg-gradient-to-tr from-slate-900 to-dark-800 rounded-lg border border-white/5 flex items-center justify-center relative overflow-hidden">
+                <div class="w-16 h-12 rounded bg-brand-600/30 border border-brand-500/40 flex items-center justify-center text-[10px] text-brand-200">
+                  Gameplay
+                </div>
+                <div class="absolute bottom-2 right-2 w-8 h-8 rounded bg-dark-700 border border-white/10 flex items-center justify-center text-[9px] text-slate-300">
+                  Cam
+                </div>
+              </div>
+            </div>
+
+            <!-- Mock Vertical (9:16) -->
+            <div class="w-1/3 glass-card rounded-xl p-3 border border-pink-500/30 shadow-2xl shadow-pink-500/10">
+              <div class="text-[10px] font-mono text-pink-400 mb-2 flex justify-between">
+                <span>TikTok</span>
+                <span>9:16</span>
+              </div>
+              <div class="aspect-[9/16] bg-gradient-to-b from-dark-900 to-slate-900 rounded-lg border border-pink-500/20 p-1.5 flex flex-col justify-between">
+                <div class="h-10 rounded bg-dark-800 border border-white/10 flex items-center justify-center text-[9px] text-slate-300">
+                  Webcam
+                </div>
+                <div class="h-14 rounded bg-brand-600/30 border border-brand-500/40 flex items-center justify-center text-[9px] text-brand-200">
+                  Gameplay
+                </div>
+                <div class="h-8 rounded bg-pink-500/20 border border-pink-500/30 flex items-center justify-center text-[8px] text-pink-300">
+                  Chat / Live
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Comparativo: OBS Padrão vs Restream vs LAIVE Multistream -->
+  <section class="py-24 relative">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-3xl mx-auto mb-16">
+        <h2 class="text-xs uppercase tracking-widest text-cyan-400 font-bold mb-3">Tabela Comparativa</h2>
+        <h3 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight mb-4">
+          Por que usar o LAIVE OBS?
+        </h3>
+        <p class="text-slate-400 text-base sm:text-lg">
+          Economize centenas de reais por ano e tenha controle absoluto sobre a sua transmissão.
+        </p>
+      </div>
+
+      <div class="max-w-4xl mx-auto glass-card rounded-2xl border border-white/10 overflow-hidden shadow-2xl">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-dark-900/80 border-b border-white/10 text-xs font-bold text-slate-300 uppercase tracking-wider">
+              <tr>
+                <th class="p-4 sm:p-6">Recurso / Capacidade</th>
+                <th class="p-4 sm:p-6 text-center text-slate-400">OBS Padrão</th>
+                <th class="p-4 sm:p-6 text-center text-slate-400">Serviços em Nuvem (Restream, etc.)</th>
+                <th class="p-4 sm:p-6 text-center bg-brand-600/20 text-brand-300 border-x border-brand-500/30 font-extrabold">LAIVE OBS Plugin</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-white/5 font-medium text-slate-300">
+              <tr>
+                <td class="p-4 sm:p-6">Múltiplos Destinos Simultâneos</td>
+                <td class="p-4 sm:p-6 text-center text-red-400">Apenas 1 por vez</td>
+                <td class="p-4 sm:p-6 text-center text-yellow-400">Limitado no plano free</td>
+                <td class="p-4 sm:p-6 text-center bg-brand-600/10 border-x border-brand-500/30 text-emerald-400 font-bold">Ilimitados e Gratuitos</td>
+              </tr>
+              <tr>
+                <td class="p-4 sm:p-6">Feed Vertical Real (9:16) Independente</td>
+                <td class="p-4 sm:p-6 text-center text-red-400">Não</td>
+                <td class="p-4 sm:p-6 text-center text-red-400">Não (mesma imagem 16:9)</td>
+                <td class="p-4 sm:p-6 text-center bg-brand-600/10 border-x border-brand-500/30 text-emerald-400 font-bold">Sim (Mixer libobs secundário)</td>
+              </tr>
+              <tr>
+                <td class="p-4 sm:p-6">Custo Mensal</td>
+                <td class="p-4 sm:p-6 text-center text-emerald-400">R$ 0</td>
+                <td class="p-4 sm:p-6 text-center text-red-400">R$ 90 a R$ 300 / mês</td>
+                <td class="p-4 sm:p-6 text-center bg-brand-600/10 border-x border-brand-500/30 text-emerald-400 font-bold">100% Grátis & Open Source</td>
+              </tr>
+              <tr>
+                <td class="p-4 sm:p-6">Latência de Transmissão</td>
+                <td class="p-4 sm:p-6 text-center text-emerald-400">Mínima (direta)</td>
+                <td class="p-4 sm:p-6 text-center text-yellow-400">+2 a 5 segundos extras</td>
+                <td class="p-4 sm:p-6 text-center bg-brand-600/10 border-x border-brand-500/30 text-emerald-400 font-bold">Zero delay adicional</td>
+              </tr>
+              <tr>
+                <td class="p-4 sm:p-6">Privacidade e Chaves de Stream</td>
+                <td class="p-4 sm:p-6 text-center text-emerald-400">Ficam no seu PC</td>
+                <td class="p-4 sm:p-6 text-center text-yellow-400">Armazenadas em servidor terceiro</td>
+                <td class="p-4 sm:p-6 text-center bg-brand-600/10 border-x border-brand-500/30 text-emerald-400 font-bold">100% salvas localmente no OBS</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Seção de Downloads -->
+  <section id="downloads" class="py-24 bg-dark-900/60 border-t border-white/5 relative">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-3xl mx-auto mb-16">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-500/15 border border-brand-500/30 text-xs font-bold text-brand-300 mb-3">
+          📦 Versão Oficial v1.0.2
+        </div>
+        <h3 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight mb-4">
+          Baixe o Instalador para o seu Sistema
+        </h3>
+        <p class="text-slate-400 text-base sm:text-lg">
+          Instale com 2 cliques ou descompacte na sua versão portátil do OBS Studio.
+        </p>
+      </div>
+
+      <!-- Cards por Sistema Operacional -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+        
+        <!-- Windows Card -->
+        <div id="card-windows" class="glass-card p-8 rounded-2xl border-2 border-brand-500/40 relative flex flex-col justify-between shadow-xl shadow-brand-500/10">
+          <div class="absolute -top-3 right-6 px-3 py-0.5 rounded-full bg-brand-600 text-[10px] font-extrabold tracking-wider uppercase text-white shadow">
+            Mais Baixado
+          </div>
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center mb-6">
+              <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.949-1.801"/>
+              </svg>
+            </div>
+            <h4 class="text-2xl font-extrabold text-white mb-2">Windows (x64)</h4>
+            <p class="text-xs text-slate-400 mb-6">Compatível com Windows 10 e Windows 11 (64-bit). Suporte total a NVENC, AMF e QuickSync.</p>
+            
+            <div class="space-y-3 mb-8">
+              <a href="https://github.com/thayronsabino/laive-obs-stream/releases/download/1.0.2/obs-multi-rtmp-1.0.2-windows-x64-Installer.exe" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold text-white bg-brand-600 hover:bg-brand-500 shadow-md shadow-brand-600/30 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                Instalador (.exe)
+              </a>
+              <a href="https://github.com/thayronsabino/laive-obs-stream/releases/download/1.0.2/obs-multi-rtmp-1.0.2-windows-x64.zip" class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 bg-dark-800 hover:bg-dark-700 border border-white/5 hover:border-white/10 transition">
+                Versão Portátil / Manual (.zip)
+              </a>
+            </div>
+          </div>
+          <div class="text-[11px] text-slate-500 font-mono">
+            MD5 Verificado • Sem anúncios • 100% Limpo
+          </div>
+        </div>
+
+        <!-- macOS Card -->
+        <div id="card-macos" class="glass-card glass-card-hover p-8 rounded-2xl border border-white/10 relative flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-slate-500/10 text-slate-200 flex items-center justify-center mb-6">
+              <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 4.16c.66-.82 1.11-1.96.99-3.1-.96.04-2.12.64-2.8 1.44-.6.69-1.12 1.83-.98 2.95 1.07.08 2.16-.54 2.79-1.29z"/>
+              </svg>
+            </div>
+            <h4 class="text-2xl font-extrabold text-white mb-2">macOS (Universal)</h4>
+            <p class="text-xs text-slate-400 mb-6">Pacote binário Universal para Apple Silicon (M1, M2, M3, M4) e Macs com processador Intel.</p>
+            
+            <div class="space-y-3 mb-8">
+              <a href="https://github.com/thayronsabino/laive-obs-stream/releases/download/1.0.2/obs-multi-rtmp-1.0.2-macos-universal.pkg" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold text-white bg-dark-800 hover:bg-dark-700 border border-white/10 hover:border-white/20 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                Instalador Nativo (.pkg)
+              </a>
+            </div>
+          </div>
+          <div class="text-[11px] text-slate-500 font-mono">
+            Aceleração Apple VideoToolbox
+          </div>
+        </div>
+
+        <!-- Linux Card -->
+        <div id="card-linux" class="glass-card glass-card-hover p-8 rounded-2xl border border-white/10 relative flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-orange-500/10 text-orange-400 flex items-center justify-center mb-6">
+              <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12.001 0C5.373 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/>
+              </svg>
+            </div>
+            <h4 class="text-2xl font-extrabold text-white mb-2">Linux (Ubuntu / Debian)</h4>
+            <p class="text-xs text-slate-400 mb-6">Pacote .deb para distribuições baseadas em Debian e Ubuntu 22.04 / 24.04 LTS.</p>
+            
+            <div class="space-y-3 mb-8">
+              <a href="https://github.com/thayronsabino/laive-obs-stream/releases/download/1.0.2/obs-multi-rtmp-1.0.2-x86_64-linux-gnu.deb" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold text-white bg-dark-800 hover:bg-dark-700 border border-white/10 hover:border-white/20 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                Pacote (.deb)
+              </a>
+            </div>
+          </div>
+          <div class="text-[11px] text-slate-500 font-mono">
+            Instale com: sudo dpkg -i ...deb
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Como Instalar (3 Passos Fáceis) -->
+  <section class="py-24 relative">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-3xl mx-auto mb-16">
+        <h2 class="text-xs uppercase tracking-widest text-brand-400 font-bold mb-3">Instalação Rápida</h2>
+        <h3 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight mb-4">
+          Pronto para transmitir em menos de 2 minutos
+        </h3>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+        <!-- Passo 1 -->
+        <div class="glass-card p-6 rounded-2xl relative">
+          <div class="w-9 h-9 rounded-lg bg-brand-600/30 text-brand-300 font-mono font-bold flex items-center justify-center text-sm mb-4 border border-brand-500/30">
+            01
+          </div>
+          <h4 class="text-lg font-bold text-white mb-2">Baixe o Instalador</h4>
+          <p class="text-slate-400 text-sm">
+            Escolha o instalador correspondente ao seu sistema operacional (Windows .exe, Mac .pkg ou Linux .deb).
+          </p>
+        </div>
+
+        <!-- Passo 2 -->
+        <div class="glass-card p-6 rounded-2xl relative">
+          <div class="w-9 h-9 rounded-lg bg-brand-600/30 text-brand-300 font-mono font-bold flex items-center justify-center text-sm mb-4 border border-brand-500/30">
+            02
+          </div>
+          <h4 class="text-lg font-bold text-white mb-2">Execute a Instalação</h4>
+          <p class="text-slate-400 text-sm">
+            Dê dois cliques no instalador. Ele detectará automaticamente sua pasta do OBS Studio e registrará o plugin.
+          </p>
+        </div>
+
+        <!-- Passo 3 -->
+        <div class="glass-card p-6 rounded-2xl relative">
+          <div class="w-9 h-9 rounded-lg bg-brand-600/30 text-brand-300 font-mono font-bold flex items-center justify-center text-sm mb-4 border border-brand-500/30">
+            03
+          </div>
+          <h4 class="text-lg font-bold text-white mb-2">Abra o Dock no OBS</h4>
+          <p class="text-slate-400 text-sm">
+            No OBS Studio, vá até o menu superior: <strong class="text-white">Docks > LAIVE AI - OBS Multistream</strong>. Cole suas chaves de stream e transmita!
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ (Perguntas Frequentes) -->
+  <section id="faq" class="py-24 bg-dark-900/40 border-t border-white/5 relative">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-16">
+        <h2 class="text-xs uppercase tracking-widest text-brand-400 font-bold mb-3">Dúvidas Frequentes</h2>
+        <h3 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-4">
+          Perguntas Frequentes sobre o Plugin
+        </h3>
+      </div>
+
+      <div class="space-y-4" id="faq-accordion">
+        
+        <!-- FAQ 1 -->
+        <div class="glass-card rounded-xl border border-white/10 overflow-hidden">
+          <button class="faq-toggle w-full p-6 text-left flex items-center justify-between font-bold text-white hover:text-brand-300 transition">
+            <span>Transmitir para múltiplos destinos deixa meu PC pesado?</span>
+            <svg class="w-5 h-5 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+          </button>
+          <div class="faq-content hidden px-6 pb-6 text-sm text-slate-400 leading-relaxed">
+            Se você utilizar a opção de <strong>reutilizar o encoder principal do OBS</strong> para as saídas horizontais, o consumo extra de GPU/CPU é praticamente <strong>zero</strong>! Apenas o envio de banda de internet adicional é necessário. Já para o feed vertical independente, uma pequena fração da GPU é utilizada para renderizar a cena secundária em 60 FPS.
+          </div>
+        </div>
+
+        <!-- FAQ 2 -->
+        <div class="glass-card rounded-xl border border-white/10 overflow-hidden">
+          <button class="faq-toggle w-full p-6 text-left flex items-center justify-between font-bold text-white hover:text-brand-300 transition">
+            <span>Como funciona a transmissão vertical no TikTok e Instagram?</span>
+            <svg class="w-5 h-5 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+          </button>
+          <div class="faq-content hidden px-6 pb-6 text-sm text-slate-400 leading-relaxed">
+            Nas configurações do destino dentro do plugin, você pode marcar a opção <strong>"Usar Cena Específica"</strong> e selecionar uma cena que você montou em formato vertical (ex: 1080x1920). O plugin renderiza essa cena separadamente e a envia diretamente para o RTMP do TikTok Live Studio, Loola TV, Streamon ou Instagram Live.
+          </div>
+        </div>
+
+        <!-- FAQ 3 -->
+        <div class="glass-card rounded-xl border border-white/10 overflow-hidden">
+          <button class="faq-toggle w-full p-6 text-left flex items-center justify-between font-bold text-white hover:text-brand-300 transition">
+            <span>O plugin suporta RTMPS seguro?</span>
+            <svg class="w-5 h-5 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+          </button>
+          <div class="faq-content hidden px-6 pb-6 text-sm text-slate-400 leading-relaxed">
+            Sim! O LAIVE OBS possui integração nativa com bibliotecas de criptografia TLS/SSL, permitindo URLs iniciadas em <code class="text-brand-300">rtmps://</code> exigidas obrigatoriamente pelo Facebook, Instagram e servidores protegidos do YouTube.
+          </div>
+        </div>
+
+        <!-- FAQ 4 -->
+        <div class="glass-card rounded-xl border border-white/10 overflow-hidden">
+          <button class="faq-toggle w-full p-6 text-left flex items-center justify-between font-bold text-white hover:text-brand-300 transition">
+            <span>Posso compilar o código por conta própria?</span>
+            <svg class="w-5 h-5 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+          </button>
+          <div class="faq-content hidden px-6 pb-6 text-sm text-slate-400 leading-relaxed">
+            Com certeza! O projeto é 100% open-source sob licença MIT. No repositório oficial do GitHub há instruções detalhadas para compilar via CMake + Ninja no Windows, Xcode no macOS e GCC/Clang no Linux.
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Banner Final -->
+  <section class="py-20 relative overflow-hidden">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="relative rounded-3xl p-8 sm:p-14 bg-gradient-to-r from-brand-900/70 via-dark-900 to-cyan-950/70 border border-brand-500/30 text-center overflow-hidden shadow-2xl">
+        <div class="relative z-10">
+          <h3 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight mb-4">
+            Leve sua Live para Todos os Lugares
+          </h3>
+          <p class="text-slate-300 text-base sm:text-lg max-w-xl mx-auto mb-8">
+            Junte-se a criadores e streamers que multiplicaram seu alcance com transmissões simultâneas e verticais.
+          </p>
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <a href="#downloads" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl text-base font-bold text-white bg-gradient-to-r from-brand-600 to-cyan-500 hover:opacity-95 shadow-xl shadow-brand-600/30 transition">
+              <span>Baixar Agora Gratuitamente</span>
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+            </a>
+            <a href="https://github.com/thayronsabino/laive-obs-stream" target="_blank" rel="noopener" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl text-base font-semibold text-slate-300 bg-dark-850 hover:bg-dark-800 border border-white/10 transition">
+              ⭐ Dar uma Estrela no GitHub
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Rodapé -->
+  <footer class="border-t border-white/5 py-12 bg-dark-950 text-slate-500 text-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
+      <div class="flex items-center gap-3">
+        <div class="w-6 h-6 rounded bg-brand-600 flex items-center justify-center text-white text-xs font-bold">
+          L
+        </div>
+        <span class="text-slate-400 font-semibold">LAIVE AI - OBS Multistream</span>
+        <span>•</span>
+        <span>Desenvolvido por <a href="https://github.com/thayronsabino" target="_blank" class="text-slate-300 hover:text-white underline">Thayron Sabino</a></span>
+      </div>
+
+      <div class="flex items-center gap-6 text-xs">
+        <a href="https://github.com/thayronsabino/laive-obs-stream/blob/main/LICENSE" target="_blank" class="hover:text-slate-300 transition">Licença MIT</a>
+        <a href="https://github.com/thayronsabino/laive-obs-stream/releases" target="_blank" class="hover:text-slate-300 transition">Changelog (Releases)</a>
+        <a href="https://github.com/thayronsabino/laive-obs-stream/issues" target="_blank" class="hover:text-slate-300 transition">Reportar Bug / Sugestão</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts Interativos da Página -->
+  <script>
+    // 1. Detecção automática do SO do usuário para adaptar o botão principal
+    document.addEventListener('DOMContentLoaded', () => {
+      const userAgent = window.navigator.userAgent.toLowerCase();
+      const heroBtn = document.getElementById('hero-download-btn');
+      const heroBtnText = document.getElementById('hero-btn-text');
+
+      if (userAgent.includes('mac')) {
+        heroBtn.href = "https://github.com/thayronsabino/laive-obs-stream/releases/download/1.0.2/obs-multi-rtmp-1.0.2-macos-universal.pkg";
+        heroBtnText.textContent = "Baixar para macOS (Universal .pkg)";
+      } else if (userAgent.includes('linux')) {
+        heroBtn.href = "https://github.com/thayronsabino/laive-obs-stream/releases/download/1.0.2/obs-multi-rtmp-1.0.2-x86_64-linux-gnu.deb";
+        heroBtnText.textContent = "Baixar para Linux (.deb)";
+      } else {
+        // Padrão: Windows
+        heroBtn.href = "https://github.com/thayronsabino/laive-obs-stream/releases/download/1.0.2/obs-multi-rtmp-1.0.2-windows-x64-Installer.exe";
+        heroBtnText.textContent = "Baixar para Windows (x64 Installer)";
+      }
+
+      // 2. Animação do cronômetro da simulação
+      let seconds = 6138;
+      const timerEl = document.getElementById('live-timer');
+      setInterval(() => {
+        seconds++;
+        const hrs = String(Math.floor(seconds / 3600)).padStart(2, '0');
+        const mins = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+        const secs = String(seconds % 60).padStart(2, '0');
+        if (timerEl) {
+          timerEl.textContent = `${hrs}:${mins}:${secs}`;
+        }
+      }, 1000);
+
+      // 3. FAQ Accordion interativo
+      const faqToggles = document.querySelectorAll('.faq-toggle');
+      faqToggles.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const content = btn.nextElementSibling;
+          const svg = btn.querySelector('svg');
+          const isHidden = content.classList.contains('hidden');
+
+          // Fecha todos os outros abertos
+          document.querySelectorAll('.faq-content').forEach(c => c.classList.add('hidden'));
+          document.querySelectorAll('.faq-toggle svg').forEach(s => s.classList.remove('rotate-180'));
+
+          if (isHidden) {
+            content.classList.remove('hidden');
+            svg.classList.add('rotate-180');
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>
